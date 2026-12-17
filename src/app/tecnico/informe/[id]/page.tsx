@@ -5,10 +5,12 @@ import { perfilDe } from "@/lib/permisos";
 import { numeroOrden } from "@/lib/formato";
 import { BadgeInforme } from "@/components/Badge";
 import InformeForm, { type FotoUI } from "./InformeForm";
+import { retirarInforme } from "../../actions";
 import type { Cliente, Foto, Informe, Orden, TipoInforme } from "@/lib/types";
 
-export default async function InformeTecnico({ params }: { params: Promise<{ id: string }> }) {
+export default async function InformeTecnico({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
+  const { error } = await searchParams;
   const { supabase, perfil } = await requireArea("redactar");
   const volver = perfilDe(perfil) === "tecnico" ? "/tecnico" : "/oficina";
   const { data: informe } = await supabase.from("informes_tecnicos").select("*").eq("id", id).maybeSingle<Informe>();
@@ -20,8 +22,22 @@ export default async function InformeTecnico({ params }: { params: Promise<{ id:
         <div className="card text-center">
           <BadgeInforme estado={informe.estado} />
           <h1 className="h-display mt-3 text-3xl">Este informe ya fue enviado</h1>
-          <p className="mt-2 text-mut">Ya no se puede editar desde el celular.</p>
-          <Link className="btn mt-5" href={volver}>Volver</Link>
+          {informe.estado === "en_revision" ? (
+            <p className="mt-2 text-mut">Está pendiente de aprobación. Si necesitas corregir algo, retíralo: vuelve a borrador, lo editas y lo envías de nuevo. Queda registrado en el historial.</p>
+          ) : (
+            <p className="mt-2 text-mut">Ya fue revisado, así que no se puede editar desde aquí.</p>
+          )}
+          {error && <p className="mt-3 font-semibold text-rojo" role="alert">{error}</p>}
+          <div className="mt-5 flex flex-col gap-2">
+            <a className="btn-ghost" href={`/api/informes/${id}/pdf?preview=1`} target="_blank">Ver PDF</a>
+            {informe.estado === "en_revision" && (
+              <form action={retirarInforme}>
+                <input type="hidden" name="informe_id" value={id} />
+                <button className="btn w-full">Retirar para editar</button>
+              </form>
+            )}
+            <Link className="btn-ghost" href={volver}>Volver</Link>
+          </div>
         </div>
       </main>
     );

@@ -82,8 +82,11 @@ export default async function MisVisitas({ searchParams }: { searchParams: Promi
           <ul className="card divide-y divide-line p-0">
             {enviados.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-2 px-4 py-3">
-                <span><b>{clientes[i.cliente_id]?.razon_social}</b><br /><span className="text-sm text-mut">{i.referencia}</span></span>
-                <BadgeInforme estado={i.estado} />
+                <Link href={`/tecnico/informe/${i.id}`}><b>{clientes[i.cliente_id]?.razon_social}</b><br /><span className="text-sm text-mut">{i.referencia}</span></Link>
+                <span className="flex flex-col items-end gap-1">
+                  <BadgeInforme estado={i.estado} />
+                  {i.estado === "en_revision" && <Link className="text-sm font-bold text-navy underline" href={`/tecnico/informe/${i.id}`}>Revisar o retirar</Link>}
+                </span>
               </li>
             ))}
           </ul>

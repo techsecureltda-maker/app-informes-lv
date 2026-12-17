@@ -79,3 +79,15 @@ export async function iniciarInforme(f: FormData) {
 
   redirect(`/tecnico/informe/${nuevo.id}`);
 }
+
+/** Retira un informe "Pendiente de Aprobación" (aún no revisado) para volver a editarlo. */
+export async function retirarInforme(f: FormData) {
+  const { supabase } = await assertArea("redactar");
+  const id = String(f.get("informe_id"));
+  const { error } = await supabase.rpc("retirar_informe", { p_informe: id });
+  if (error) {
+    const msg = error.message.includes("retirar_informe") ? "Falta ejecutar la migración 006 en Supabase." : error.message;
+    redirect(`/tecnico/informe/${id}?error=${encodeURIComponent(msg)}`);
+  }
+  redirect(`/tecnico/informe/${id}`);
+}

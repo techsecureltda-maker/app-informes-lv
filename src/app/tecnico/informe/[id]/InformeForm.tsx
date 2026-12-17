@@ -155,6 +155,8 @@ export default function InformeForm({
   const desvio = esc && esc.a > 0
     ? (["i1", "i2", "i3"] as const).map((k) => num(filas[step][k])).filter((v): v is number => v !== null && Math.abs(v - esc.a) / esc.a > 0.1)
     : [];
+  /** Valor esperado para una columna del escalón actual (solo corrientes y kW). */
+  const esperado = (k: string) => (!esc ? null : k.startsWith("i") ? esc.a : k === "kw" ? esc.kw : null);
   const tieneFirmaTec = tecDibujada || !!firmaTecPath;
   const progreso = [
     !!(d.atencion_nombre && d.referencia),
@@ -269,7 +271,9 @@ export default function InformeForm({
     };
   }
 
-  async function guardar(enviar: boolean) {
+  /** modo: "borrador" guarda, "vista" guarda y abre el PDF, "enviar" manda a aprobación. */
+  async function guardar(modo: "borrador" | "vista" | "enviar") {
+    const enviar = modo === "enviar";
     if (enviar) {
       const faltan: string[] = [];
       if (!d.referencia.trim()) faltan.push("REF");
@@ -279,8 +283,25 @@ export default function InformeForm({
       if (!tieneFirmaTec) faltan.push("firma del técnico");
       if (subiendo > 0) faltan.push("esperar que terminen de subir las fotos");
       if (faltan.length) return aviso(`Falta completar: ${faltan.join(", ")}.`);
+      if (bancoActivo) {
+        // Corrientes y kW reales son lo principal de la prueba: se avisa por cada escalón incompleto.
+        const incompletos = PCT_CARGA.map((p, i) => {
+          const f = filas[i];
+          const sin = (["i1", "i2", "i3", "kw"] as const).filter((k) => f[k].trim() === "").map((k) => k.toUpperCase().replace("KW", "kW"));
+          return sin.length ? `${p} %: falta ${sin.join(", ")}` : null;
+        }).filter(Boolean);
+        if (incompletos.length === PCT_CARGA.length) {
+          return aviso("Faltan las mediciones del banco de carga. Escribe los valores reales de cada escalón.");
+        }
+        if (incompletos.length && !window.confirm(`Mediciones del banco de carga incompletas:\n${incompletos.join("\n")}\n\nLo que esté vacío saldrá vacío en el informe. ¿Enviar igual?`)) {
+          setStep(PCT_CARGA.findIndex((_, i) => (["i1", "i2", "i3", "kw"] as const).some((k) => filas[i][k].trim() === "")));
+          return;
+        }
+      }
       if (!fotos.length && !window.confirm("No hay fotos. ¿Enviar igual?")) return;
     }
+    // La pestaña se abre antes de guardar para que el celular no la bloquee.
+    const ventana = modo === "vista" ? window.open("", "_blank") : null;
     setGuardando(true);
     try {
       const pTec = await subirFirma(padTec.current, "tecnico");
@@ -310,8 +331,16 @@ export default function InformeForm({
         router.refresh();
         return;
       }
+      if (modo === "vista") {
+        const url = `/api/informes/${informe.id}/pdf?preview=1&v=${Date.now()}`;
+        if (ventana) ventana.location.href = url;
+        else window.open(url, "_blank");
+        aviso("Borrador guardado. Abriendo vista previa…");
+        return;
+      }
       aviso("Borrador guardado.");
     } catch (e) {
+      ventana?.close();
       aviso(`No se pudo guardar: ${(e as Error).message}`);
     } finally {
       setGuardando(false);
@@ -417,13 +446,16 @@ export default function InformeForm({
               <div className="grid grid-cols-3 gap-x-2">
                 {COLS_BANCO.map(([k, l]) => (
                   <div key={k}>
-                    <label className="lbl" htmlFor={`m-${k}`}>{l}</label>
+                    <label className="lbl" htmlFor={`m-${k}`}>
+                      {l}
+                      {esperado(k) !== null && <span className="ml-1 text-xs font-normal text-mut">(esp. {fmtNum(esperado(k))})</span>}
+                    </label>
                     <input id={`m-${k}`} className="inp" inputMode="decimal" value={filas[step][k]}
-                      placeholder={esc ? (k.startsWith("i") ? fmtNum(esc.a) : k === "kw" ? fmtNum(esc.kw) : "") : ""}
                       onChange={(e) => setFilas((x) => x.map((f, j) => (j === step ? { ...f, [k]: e.target.value } : f)))} />
                   </div>
                 ))}
               </div>
+              <p className="mt-2 rounded-xl bg-amber-50 p-2 text-sm text-amber-900">Escribe los valores <b>reales</b> que marcó el banco. El &quot;esp.&quot; es solo la referencia calculada (en el PDF sale aparte, en la columna &quot;ref.&quot;): no reemplaza tu medición.</p>
               {desvio.length > 0 && esc && (
                 <p className="mt-2 text-sm font-bold text-rojo">Corriente fuera de ±10 % de lo esperado ({fmtNum(esc.a)} A). Revisa la carga del banco.</p>
               )}
@@ -518,8 +550,9 @@ export default function InformeForm({
       )}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white px-3 pb-4 pt-3">
         <div className="mx-auto flex max-w-xl gap-2">
-          <button type="button" className="btn-ghost flex-1" disabled={guardando} onClick={() => guardar(false)}>Guardar borrador</button>
-          <button type="button" className="btn flex-1" disabled={guardando} onClick={() => guardar(true)}>{guardando ? "Guardando…" : "Enviar a revisión"}</button>
+          <button type="button" className="btn-ghost flex-1 px-2" disabled={guardando} onClick={() => guardar("borrador")}>Guardar</button>
+          <button type="button" className="btn-ghost flex-1 px-2" disabled={guardando} onClick={() => guardar("vista")}>Ver PDF</button>
+          <button type="button" className="btn flex-[1.4] px-2" disabled={guardando} onClick={() => guardar("enviar")}>{guardando ? "Guardando…" : "Enviar a aprobación"}</button>
         </div>
       </div>
     </div>

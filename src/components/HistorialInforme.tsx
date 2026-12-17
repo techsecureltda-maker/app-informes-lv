@@ -13,6 +13,7 @@ const ACCIONES: Record<string, [string, string]> = {
   error_envio: ["Falló el envío del correo", "bg-red-600"],
   anulado: ["Anuló", "bg-red-700"],
   reabierto: ["Reabrió como borrador", "bg-slate-500"],
+  retirado: ["Retiró para editar", "bg-slate-500"],
 };
 
 const CAMPOS: Record<string, string> = {
