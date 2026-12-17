@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #1b1f8f;
+  --color-navy-700: #151873;
+  --color-navy-50: #eef0fb;
+  --color-ink: #10122b;
+  --color-mut: #555a78;
+  --color-line: #d5d8e6;
+  --color-fondo: #eef0f6;
+  --color-rojo: #d23a2c;
+  --color-ok: #1b7a46;
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--color-fondo);
+  color: var(--color-ink);
+}
+:focus-visible {
+  outline: 3px solid #ffb400;
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white p-4 shadow-sm;
+  }
+  .lbl {
+    @apply mb-1 mt-3 block text-sm font-semibold text-mut;
+  }
+  .inp {
+    @apply block min-h-12 w-full rounded-xl border-[1.5px] border-line bg-white px-3 py-2 text-[17px] text-ink outline-none focus:border-navy;
+  }
+  textarea.inp {
+    @apply min-h-24 resize-y;
+  }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy px-5 font-bold text-white transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy-50 px-5 font-bold text-navy transition hover:bg-indigo-100 disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 font-bold text-rojo ring-1 ring-rojo/40 hover:bg-red-50 disabled:opacity-50;
+  }
+  .h-display {
+    @apply font-display font-bold leading-none;
+  }
+  .tabla {
+    @apply w-full border-collapse text-left text-[15px];
+  }
+  .tabla th {
+    @apply border-b border-line px-3 py-2 text-xs font-bold uppercase tracking-wide text-mut;
+  }
+  .tabla td {
+    @apply border-b border-line/70 px-3 py-2.5 align-top;
+  }
+}
