@@ -62,8 +62,10 @@ function Seg<T>({ opciones, valor, onChange }: { opciones: [T, string][]; valor:
 }
 
 export default function InformeForm({
-  informe, cliente, ordenLabel, plantillas, fotosIniciales, firmaTecnicoUrl, firmaClienteUrl,
+  informe, cliente, ordenLabel, plantillas, fotosIniciales, firmaTecnicoUrl, firmaClienteUrl, volver = "/tecnico",
 }: {
+  /** Adónde ir después de enviar (técnico: sus visitas; oficina: órdenes). */
+  volver?: string;
   informe: Informe;
   cliente: Pick<Cliente, "id" | "razon_social" | "telefono">;
   ordenLabel: string;
@@ -304,7 +306,7 @@ export default function InformeForm({
             .update({ estado: "completada", fecha_termino_real: new Date().toISOString() })
             .eq("id", informe.orden_id);
         }
-        router.push("/tecnico?enviado=1");
+        router.push(`${volver}?enviado=1`);
         router.refresh();
         return;
       }

@@ -1,13 +1,13 @@
 "use server";
 import { redirect } from "next/navigation";
-import { assertRol } from "@/lib/auth";
+import { assertArea } from "@/lib/auth";
 import { CHECKLIST_RESPALDO, LLEVA_BANCO, PCT_CARGA, TIPOS_INFORME } from "@/lib/constantes";
 import { hoyChile } from "@/lib/formato";
 import type { Equipo, Orden, TipoInforme } from "@/lib/types";
 
 /** Abre (o crea) el informe en borrador de una orden y lleva al formulario. */
 export async function iniciarInforme(f: FormData) {
-  const { supabase, user } = await assertRol(["tecnico", "admin"]);
+  const { supabase, user } = await assertArea("redactar");
   const ordenId = String(f.get("orden_id"));
 
   const { data: existente } = await supabase

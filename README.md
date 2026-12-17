@@ -26,8 +26,9 @@ Requisitos: Node.js 20.9 o superior, una cuenta en [supabase.com](https://supaba
    - Esta migración deja el correlativo 2026 en **158**: el primer informe que apruebes será el **159/2026**. Si necesitas otro número, cámbialo en la línea `insert into public.correlativos_informe ... (2026, 158)` antes de ejecutar, o después con:
      `update correlativos_informe set ultimo = 160 where anio = 2026;`
 4. Nueva query: pega `supabase/migraciones/003_firmante_y_permisos.sql` y **Run** (permisos del schema y firmante oficial).
-5. Nueva query: pega `supabase/migraciones/004_aprobadores_e_historial.sql` y **Run** (quién puede aprobar + historial de acciones de cada informe).
-6. **Authentication → Sign In / Providers → Email**: desactiva *Allow new users to sign up* (los usuarios los crea la administración).
+5. Nueva query: pega `supabase/migraciones/004_aprobadores_e_historial.sql` y **Run** (historial de acciones de cada informe).
+6. Nueva query: pega `supabase/migraciones/005_perfiles_y_reenvio.sql` y **Run** (perfiles de usuario y reenvío de correos).
+7. **Authentication → Sign In / Providers → Email**: desactiva *Allow new users to sign up* (los usuarios los crea la administración).
 
 ### 2. Primer administrador
 
@@ -36,13 +37,13 @@ Requisitos: Node.js 20.9 o superior, una cuenta en [supabase.com](https://supaba
 
    ```sql
    update public.usuarios
-      set rol = 'admin', activo = true, puede_aprobar = true, nombre = 'Lucio Vicencio Urrutia',
+      set perfil = 'superusuario', activo = true, nombre = 'Lucio Vicencio Urrutia',
           cargo = 'GERENTE GENERAL',
           titulo = 'Ingeniero en Automatización y Control Industrial'
     where email = 'TU_CORREO@dominio.cl';
    ```
 
-Desde ahí, los demás usuarios (oficina y técnicos) se crean en la app, en **Usuarios**.
+Desde ahí, los demás usuarios se crean en la app, en **Usuarios**, con su perfil.
 
 ### 3. Resend
 
@@ -68,7 +69,19 @@ npm run build && npm start
 
 En **Usuarios**, abre a Don Lucio (nombre, cargo GERENTE GENERAL y título) y marca **"Firma todos los informes"**. Luego en **Firma Gerente** carga su firma (dibujada o escaneada). Su nombre y firma salen en todos los PDF, apruebe quien apruebe; quién aprobó queda registrado en el informe.
 
-Marca **"Puede aprobar informes"** solo en quienes visan el informe final (Don Lucio, Roberto González y Enrique Farías como respaldo). Deben tener rol **Administración**. Los demás administradores ven los informes y el PDF en modo lectura. La base de datos también lo exige: sin ese permiso no se puede devolver, corregir, aprobar, enviar ni anular un informe en revisión.
+### Perfiles
+
+| Perfil | Qué puede hacer |
+|---|---|
+| **Superusuario** | Todo: usuarios, perfiles, firma del Gerente y todo lo de abajo. Es el único que crea o edita usuarios. |
+| **Jefe técnico** | Revisa, corrige, devuelve y aprueba informes, reenvía correos, ve todo. No toca usuarios. |
+| **Administrativo** | Clientes, órdenes, crea y llena informes, ve informes y reenvía correos. Aprueba solo si tiene **Aprobador de respaldo**. |
+| **Oficina** | Clientes, órdenes, crea y llena informes, ve informes. No aprueba ni reenvía. |
+| **Técnico** | Sus visitas y sus informes. |
+
+La base de datos también lo exige (no solo la pantalla). Al ejecutar la 005, los usuarios que eran Administración quedan como Superusuario (el firmante, como Jefe técnico); ajusta cada uno en **Usuarios**.
+
+**Reenviar correo:** en un informe ya enviado aparece "Reenviar correo", con los correos editables. Manda el mismo PDF oficial y queda en el historial.
 
 Cada informe tiene un **Historial** (al final de la pantalla de revisión) con quién lo creó, lo envió a aprobación, lo devolvió, corrigió (y qué campos), lo aprobó y lo envió al cliente, con fecha y hora. Lo escribe la base de datos con triggers, así que no se puede saltar ni editar desde la app.
 
@@ -90,7 +103,8 @@ app-informes-lv/
 │   ├── 001_esquema_informes_tecnicos.sql   esquema aprobado (tablas, RLS, buckets)
 │   ├── 002_app_web.sql                     correo en la orden, envío Resend, correlativo al aprobar
 │   ├── 003_firmante_y_permisos.sql         GRANTs del schema public + firmante oficial (Gerente)
-│   └── 004_aprobadores_e_historial.sql     Permiso "Puede aprobar" + historial de acciones
+│   ├── 004_aprobadores_e_historial.sql     Permiso de aprobar + historial de acciones
+│   └── 005_perfiles_y_reenvio.sql          Perfiles (superusuario, jefe técnico…) + reenvío
 └── src/
     ├── proxy.ts                sesión de Supabase y protección de rutas (antes "middleware")
     ├── app/

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import ActionForm from "@/components/ActionForm";
 import CamposCliente from "../CamposCliente";
 import { agregarContacto, agregarEquipo, guardarCliente } from "../../actions";
@@ -9,7 +9,7 @@ import type { Cliente, Contacto, Equipo } from "@/lib/types";
 
 export default async function ClienteDetalle({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await requireRol(["oficina", "admin"]);
+  const { supabase } = await requireArea("ordenes");
   const [c, eq, ct] = await Promise.all([
     supabase.from("clientes").select("*").eq("id", id).maybeSingle<Cliente>(),
     supabase.from("equipos").select("*").eq("cliente_id", id).order("marca"),

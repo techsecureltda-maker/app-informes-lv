@@ -9,6 +9,7 @@ const ACCIONES: Record<string, [string, string]> = {
   corregido: ["Corrigió", "bg-amber-500"],
   aprobado: ["Aprobó", "bg-emerald-600"],
   enviado_cliente: ["Envió al cliente", "bg-emerald-700"],
+  reenviado: ["Reenvió el correo", "bg-teal-600"],
   error_envio: ["Falló el envío del correo", "bg-red-600"],
   anulado: ["Anuló", "bg-red-700"],
   reabierto: ["Reabrió como borrador", "bg-slate-500"],

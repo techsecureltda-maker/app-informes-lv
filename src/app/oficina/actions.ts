@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertRol } from "@/lib/auth";
+import { assertArea } from "@/lib/auth";
 import { listaCorreos, num } from "@/lib/formato";
 
 const s = (f: FormData, k: string) => {
@@ -13,7 +13,7 @@ export type EstadoForm = { error?: string; ok?: string } | null;
 
 /** Crea o actualiza una orden de visita. Puede crear cliente, equipo y contacto en el mismo paso. */
 export async function guardarOrden(_prev: EstadoForm, f: FormData): Promise<EstadoForm> {
-  const { supabase } = await assertRol(["oficina", "admin"]);
+  const { supabase } = await assertArea("ordenes");
   const ordenId = s(f, "orden_id");
 
   // --- Cliente ---
@@ -118,7 +118,7 @@ export async function guardarOrden(_prev: EstadoForm, f: FormData): Promise<Esta
 }
 
 export async function cancelarOrden(f: FormData) {
-  const { supabase } = await assertRol(["oficina", "admin"]);
+  const { supabase } = await assertArea("ordenes");
   const id = String(f.get("orden_id"));
   await supabase.from("ordenes_visita").update({ estado: "cancelada" }).eq("id", id);
   revalidatePath("/oficina");
@@ -126,7 +126,7 @@ export async function cancelarOrden(f: FormData) {
 }
 
 export async function guardarCliente(_prev: EstadoForm, f: FormData): Promise<EstadoForm> {
-  const { supabase } = await assertRol(["oficina", "admin"]);
+  const { supabase } = await assertArea("ordenes");
   const id = s(f, "id");
   const razon = s(f, "razon_social");
   if (!razon) return { error: "La razón social es obligatoria." };
@@ -154,7 +154,7 @@ export async function guardarCliente(_prev: EstadoForm, f: FormData): Promise<Es
 }
 
 export async function agregarEquipo(_prev: EstadoForm, f: FormData): Promise<EstadoForm> {
-  const { supabase } = await assertRol(["oficina", "admin"]);
+  const { supabase } = await assertArea("ordenes");
   const clienteId = String(f.get("cliente_id"));
   const { error } = await supabase.from("equipos").insert({
     cliente_id: clienteId,
@@ -173,7 +173,7 @@ export async function agregarEquipo(_prev: EstadoForm, f: FormData): Promise<Est
 }
 
 export async function agregarContacto(_prev: EstadoForm, f: FormData): Promise<EstadoForm> {
-  const { supabase } = await assertRol(["oficina", "admin"]);
+  const { supabase } = await assertArea("ordenes");
   const clienteId = String(f.get("cliente_id"));
   const nombre = s(f, "nombre");
   if (!nombre) return { error: "Falta el nombre del contacto." };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import { descEquipo, mapaPorId } from "@/lib/datos";
 import { fechaCorta, numeroOrden } from "@/lib/formato";
 import { TIPOS_INFORME } from "@/lib/constantes";
@@ -14,7 +14,7 @@ const FILTROS = [
 ] as const;
 
 export default async function OrdenesPage({ searchParams }: { searchParams: Promise<{ f?: string; ok?: string }> }) {
-  const { supabase } = await requireRol(["oficina", "admin"]);
+  const { supabase } = await requireArea("ordenes");
   const { f = "activas", ok } = await searchParams;
 
   let q = supabase.from("ordenes_visita").select("*").order("fecha_programada", { ascending: f === "activas" }).limit(300);

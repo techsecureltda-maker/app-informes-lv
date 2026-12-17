@@ -1,12 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAprobador } from "@/lib/auth";
+import { assertAprobador, assertReenvio } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { enviarInformePorCorreo } from "@/lib/email";
 import { listaCorreos, num } from "@/lib/formato";
 import { cargarDatosPDF, nombreArchivo, renderPDF } from "@/lib/pdf/generar";
-import type { Informe, ItemTrabajo, Resultado } from "@/lib/types";
+import type { Cliente, Informe, ItemTrabajo, Resultado } from "@/lib/types";
 
 export type EstadoRevision = { error?: string; ok?: string; t?: number } | null;
 
@@ -143,4 +143,63 @@ export async function anularInforme(f: FormData) {
   await supabase.from("informes_tecnicos").update({ estado: "anulado" }).eq("id", id);
   revalidatePath("/admin");
   redirect("/admin");
+}
+
+/**
+ * Reenviar correo: manda de nuevo el PDF oficial ya guardado (mismo número),
+ * a los correos que se indiquen. Queda en el historial como "reenviado".
+ */
+export async function reenviarCorreo(_p: EstadoRevision, f: FormData): Promise<EstadoRevision> {
+  let supabase;
+  try {
+    ({ supabase } = await assertReenvio());
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  const id = String(f.get("id"));
+  const para = listaCorreos(txt(f, "para"));
+  const cc = listaCorreos(txt(f, "cc"));
+  const malos = [...para, ...cc].filter((c) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c));
+  if (!para.length) return { error: "Escribe al menos un correo de destino." };
+  if (malos.length) return { error: `Revisa estos correos: ${malos.join(", ")}` };
+
+  const { data: i } = await supabase.from("informes_tecnicos").select("*").eq("id", id).single<Informe>();
+  if (!i) return { error: "Informe no encontrado." };
+  if (i.estado !== "emitido") return { error: "Solo se pueden reenviar informes ya enviados al cliente." };
+  const { data: cli } = await supabase.from("clientes").select("razon_social").eq("id", i.cliente_id).single<Pick<Cliente, "razon_social">>();
+  const cliente = cli?.razon_social ?? "";
+
+  let pdf: Buffer;
+  let archivo: string;
+  if (i.pdf_path) {
+    const dl = await supabase.storage.from("informes-pdf").download(i.pdf_path);
+    if (dl.error || !dl.data) return { error: `No se pudo leer el PDF guardado: ${dl.error?.message ?? "sin archivo"}` };
+    pdf = Buffer.from(await dl.data.arrayBuffer());
+    archivo = i.pdf_path.split("/").pop() ?? nombreArchivo(i, cliente);
+  } else {
+    try {
+      pdf = await renderPDF(await cargarDatosPDF(supabase, id));
+    } catch (e) {
+      return { error: `No se pudo generar el PDF: ${(e as Error).message}` };
+    }
+    archivo = nombreArchivo(i, cliente);
+  }
+
+  const codigo = i.codigo ?? `INF. TEC. ${i.numero}/${i.anio}`;
+  try {
+    const emailId = await enviarInformePorCorreo({
+      para, cc, codigo, referencia: i.referencia, cliente,
+      atencion: [i.atencion_tratamiento, i.atencion_nombre].filter(Boolean).join(" "), pdf, archivo,
+    });
+    const { error } = await supabase.from("informes_tecnicos").update({
+      email_para: para, email_cc: cc, email_id: emailId, email_error: null, email_enviado_en: new Date().toISOString(),
+    }).eq("id", id);
+    if (error) return { error: `El correo salió, pero no se pudo registrar: ${error.message}` };
+  } catch (e) {
+    const msg = (e as Error).message;
+    await supabase.from("informes_tecnicos").update({ email_error: msg }).eq("id", id);
+    return { error: `No se pudo reenviar: ${msg}` };
+  }
+  revalidatePath(`/admin/informes/${id}`);
+  return { ok: `Reenviado a ${para.join(", ")}${cc.length ? ` con copia a ${cc.join(", ")}` : ""}.`, t: Date.now() };
 }

@@ -1,9 +1,9 @@
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import { cargarCatalogos } from "@/lib/datos";
 import OrdenForm from "../OrdenForm";
 
 export default async function NuevaOrden() {
-  const { supabase } = await requireRol(["oficina", "admin"]);
+  const { supabase } = await requireArea("ordenes");
   const cat = await cargarCatalogos(supabase);
   return (
     <>

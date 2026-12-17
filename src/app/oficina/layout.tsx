@@ -1,8 +1,8 @@
 import AppHeader from "@/components/AppHeader";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 
 export default async function OficinaLayout({ children }: { children: React.ReactNode }) {
-  const { perfil } = await requireRol(["oficina", "admin"]);
+  const { perfil } = await requireArea("ordenes");
   return (
     <>
       <AppHeader perfil={perfil} />

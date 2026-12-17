@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import FirmaGerente from "./FirmaGerente";
 import type { Usuario } from "@/lib/types";
 
-/** Firma del firmante oficial (Don Lucio). Cualquier admin puede cargarla. */
+/** Firma del firmante oficial (Don Lucio). La carga el superusuario. */
 export default async function FirmaGerentePage() {
-  const { supabase } = await requireRol(["admin"]);
+  const { supabase } = await requireArea("usuarios");
   const { data } = await supabase.from("usuarios").select("*").eq("es_firmante", true).limit(1).maybeSingle<Usuario>();
   if (!data) {
     return (

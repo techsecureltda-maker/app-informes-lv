@@ -1,3 +1,5 @@
+import type { Perfil } from "@/lib/permisos";
+
 export type Rol = "admin" | "oficina" | "tecnico";
 
 export type TipoInforme =
@@ -41,6 +43,8 @@ export interface Usuario {
   activo: boolean;
   es_firmante?: boolean;
   puede_aprobar?: boolean;
+  /** Migración 005. */
+  perfil?: Perfil;
 }
 
 export interface HistorialInforme {

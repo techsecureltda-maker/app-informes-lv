@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import { descEquipo, mapaPorId } from "@/lib/datos";
 import { fechaCorta, hoyChile, numeroOrden } from "@/lib/formato";
 import { TIPOS_INFORME } from "@/lib/constantes";
@@ -8,7 +8,7 @@ import { iniciarInforme } from "./actions";
 import type { Cliente, Equipo, EstadoInforme, Informe, Orden } from "@/lib/types";
 
 export default async function MisVisitas({ searchParams }: { searchParams: Promise<{ enviado?: string }> }) {
-  const { supabase, user } = await requireRol(["tecnico", "admin"]);
+  const { supabase, user } = await requireArea("redactar");
   const { enviado } = await searchParams;
 
   const [ordRes, devRes, envRes] = await Promise.all([

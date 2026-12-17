@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { requireRol } from "@/lib/auth";
+import { requireArea } from "@/lib/auth";
 import ActionForm from "@/components/ActionForm";
 import CamposCliente from "./CamposCliente";
 import { guardarCliente } from "../actions";
 import type { Cliente } from "@/lib/types";
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { supabase } = await requireRol(["oficina", "admin"]);
+  const { supabase } = await requireArea("ordenes");
   const { q } = await searchParams;
   let query = supabase.from("clientes").select("*").order("razon_social").limit(500);
   if (q) query = query.or(`razon_social.ilike.%${q.replace(/[%,()]/g, "")}%,rut.ilike.%${q.replace(/[%,()]/g, "")}%`);

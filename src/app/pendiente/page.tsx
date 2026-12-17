@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
-import { getSesion, inicioPorRol } from "@/lib/auth";
+import { getSesion } from "@/lib/auth";
+import { inicioPorPerfil } from "@/lib/permisos";
 
 export default async function Pendiente() {
   const { user, perfil } = await getSesion();
   if (!user) redirect("/login");
-  if (perfil?.activo) redirect(inicioPorRol(perfil.rol));
+  if (perfil?.activo) redirect(inicioPorPerfil(perfil));
   return (
     <main className="grid min-h-screen place-items-center px-4">
       <div className="card max-w-md text-center">

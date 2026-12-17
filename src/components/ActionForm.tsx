@@ -10,12 +10,14 @@ export default function ActionForm({
   submit,
   className,
   resetOnOk = false,
+  pendiente = "Guardando…",
 }: {
   action: (prev: Estado, f: FormData) => Promise<Estado>;
   children: React.ReactNode;
   submit: string;
   className?: string;
   resetOnOk?: boolean;
+  pendiente?: string;
 }) {
   const [estado, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
@@ -26,7 +28,7 @@ export default function ActionForm({
     <form ref={ref} action={formAction} className={className}>
       {children}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn" disabled={pending}>{pending ? "Guardando…" : submit}</button>
+        <button className="btn" disabled={pending}>{pending ? pendiente : submit}</button>
         {estado?.error && <span className="font-semibold text-rojo" role="alert">{estado.error}</span>}
         {estado?.ok && <span className="font-semibold text-ok">{estado.ok}</span>}
       </div>
