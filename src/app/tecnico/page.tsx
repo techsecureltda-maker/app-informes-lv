@@ -71,6 +71,10 @@ export default async function MisVisitas({ searchParams }: { searchParams: Promi
               <input type="hidden" name="orden_id" value={o.id} />
               <button className="btn w-full text-lg">{inf ? "Continuar informe" : "Iniciar informe"}</button>
             </form>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Link className="btn-ghost text-sm" href={`/escanear?orden=${o.id}&modo=salida`}>QR: salida equipos</Link>
+              <Link className="btn-ghost text-sm" href={`/escanear?orden=${o.id}&modo=retorno`}>QR: retorno</Link>
+            </div>
           </article>
         );
       })}

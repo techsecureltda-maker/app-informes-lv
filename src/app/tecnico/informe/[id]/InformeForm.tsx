@@ -12,6 +12,24 @@ import type { Cliente, FaseAislacion, FilaBanco, Informe, ItemTrabajo, Medicione
 
 export type FotoUI = { id: string; storage_path: string; url: string; momento: keyof typeof MOMENTOS_FOTO; descripcion: string };
 
+/** Modo terreno: en vez de subir al servidor, guarda cifrado en el teléfono. */
+export type AdaptadorOffline = {
+  guardarFoto(blob: Blob, momento: FotoUI["momento"]): Promise<FotoUI>;
+  quitarFoto(f: FotoUI): Promise<void>;
+  editarFoto(f: FotoUI, cambios: Partial<Pick<FotoUI, "momento" | "descripcion">>): Promise<void>;
+  guardar(d: {
+    payload: Record<string, unknown>;
+    firmaTecnico: Blob | null;
+    firmaCliente: Blob | null;
+    borrarFirmaTecnico: boolean;
+    borrarFirmaCliente: boolean;
+    enviar: boolean;
+  }): Promise<void>;
+  onEnviado(): void;
+  /** Fotos que ya están en el servidor (no se ven sin señal). */
+  fotosEnServidor: number;
+};
+
 type ColBanco = (typeof COLS_BANCO)[number][0];
 type FilaUI = Record<ColBanco, string>;
 type FaseUI = { fase: string; resistencia_gohm: string; corriente_fuga_ma: string; dar_15: string; dar_30: string };
@@ -62,8 +80,9 @@ function Seg<T>({ opciones, valor, onChange }: { opciones: [T, string][]; valor:
 }
 
 export default function InformeForm({
-  informe, cliente, ordenLabel, plantillas, fotosIniciales, firmaTecnicoUrl, firmaClienteUrl, volver = "/tecnico",
+  informe, cliente, ordenLabel, plantillas, fotosIniciales, firmaTecnicoUrl, firmaClienteUrl, volver = "/tecnico", offline,
 }: {
+  offline?: AdaptadorOffline;
   /** Adónde ir después de enviar (técnico: sus visitas; oficina: órdenes). */
   volver?: string;
   informe: Informe;
@@ -187,6 +206,12 @@ export default function InformeForm({
     for (const [idx, file] of lista.entries()) {
       try {
         const blob = await comprimir(file);
+        if (offline) {
+          const momentoLocal: FotoUI["momento"] = yaHabia + offline.fotosEnServidor + idx === 0 ? "antes" : "despues";
+          const fl = await offline.guardarFoto(blob, momentoLocal);
+          setFotos((f) => [...f, fl]);
+          continue;
+        }
         const ext = blob.type === "image/png" ? "png" : "jpg";
         const path = `${informe.id}/${crypto.randomUUID()}.${ext}`;
         const up = await supabase.storage.from("fotos-informes").upload(path, blob, { contentType: blob.type || "image/jpeg" });
@@ -209,12 +234,14 @@ export default function InformeForm({
 
   async function quitarFoto(f: FotoUI) {
     setFotos((x) => x.filter((y) => y.id !== f.id));
+    if (offline) return offline.quitarFoto(f);
     await supabase.from("informe_fotos").delete().eq("id", f.id);
     await supabase.storage.from("fotos-informes").remove([f.storage_path]);
   }
 
   async function editarFoto(f: FotoUI, cambios: Partial<Pick<FotoUI, "momento" | "descripcion">>) {
     setFotos((x) => x.map((y) => (y.id === f.id ? { ...y, ...cambios } : y)));
+    if (offline) return offline.editarFoto(f, cambios);
     await supabase.from("informe_fotos").update(cambios).eq("id", f.id);
   }
 
@@ -298,7 +325,33 @@ export default function InformeForm({
           return;
         }
       }
-      if (!fotos.length && !window.confirm("No hay fotos. ¿Enviar igual?")) return;
+      if (!fotos.length && !offline?.fotosEnServidor && !window.confirm("No hay fotos. ¿Enviar igual?")) return;
+    }
+    if (offline) {
+      setGuardando(true);
+      try {
+        const firmaTecnico = (await padTec.current?.toBlob()) ?? null;
+        const firmaCliente = (await padCli.current?.toBlob()) ?? null;
+        const payload: Record<string, unknown> = armarPayload();
+        if (firmaCliente) payload.firmado_cliente_en = new Date().toISOString();
+        await offline.guardar({
+          payload,
+          firmaTecnico,
+          firmaCliente,
+          borrarFirmaTecnico: !firmaTecnico && !tecDibujada && !firmaTecPath,
+          borrarFirmaCliente: !firmaCliente && !cliDibujada && !firmaCliPath,
+          enviar,
+        });
+        if (firmaTecnico) setFirmaTecPath("local");
+        if (firmaCliente) setFirmaCliPath("local");
+        if (enviar) return offline.onEnviado();
+        aviso("Guardado en el teléfono (cifrado). Se subirá al sincronizar.");
+      } catch (e) {
+        aviso(`No se pudo guardar en el teléfono: ${(e as Error).message}`);
+      } finally {
+        setGuardando(false);
+      }
+      return;
     }
     // La pestaña se abre antes de guardar para que el celular no la bloquee.
     const ventana = modo === "vista" ? window.open("", "_blank") : null;
@@ -508,6 +561,9 @@ export default function InformeForm({
         </Sec>
 
         <Sec n={6} titulo="Fotos">
+          {offline && offline.fotosEnServidor > 0 && (
+            <p className="mb-2 text-sm text-mut">Este informe ya tiene {offline.fotosEnServidor} foto(s) en el servidor; no se muestran sin señal.</p>
+          )}
           <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-navy bg-navy-50 text-lg font-bold text-navy">
             <svg viewBox="0 0 24 24" className="size-9" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="4" /></svg>
             {subiendo ? `Subiendo ${subiendo} foto(s)…` : "Tomar o subir foto"}
@@ -551,8 +607,8 @@ export default function InformeForm({
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white px-3 pb-4 pt-3">
         <div className="mx-auto flex max-w-xl gap-2">
           <button type="button" className="btn-ghost flex-1 px-2" disabled={guardando} onClick={() => guardar("borrador")}>Guardar</button>
-          <button type="button" className="btn-ghost flex-1 px-2" disabled={guardando} onClick={() => guardar("vista")}>Ver PDF</button>
-          <button type="button" className="btn flex-[1.4] px-2" disabled={guardando} onClick={() => guardar("enviar")}>{guardando ? "Guardando…" : "Enviar a aprobación"}</button>
+          {!offline && <button type="button" className="btn-ghost flex-1 px-2" disabled={guardando} onClick={() => guardar("vista")}>Ver PDF</button>}
+          <button type="button" className="btn flex-[1.4] px-2" disabled={guardando} onClick={() => guardar("enviar")}>{guardando ? "Guardando…" : offline ? "Terminar (se envía al sincronizar)" : "Enviar a aprobación"}</button>
         </div>
       </div>
     </div>

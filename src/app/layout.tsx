@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
+import RegistrarSW from "@/components/RegistrarSW";
+import { SISTEMA } from "@/lib/marca";
 
 const barlow = Barlow({
   variable: "--font-barlow",
@@ -14,8 +16,11 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Informes Técnicos · Lucio Vicencio",
-  description: "Sistema de órdenes de visita e informes técnicos de Lucio Vicencio y Cía. Ltda.",
+  title: `${SISTEMA.nombre} · Lucio Vicencio`,
+  description: SISTEMA.descripcion,
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: SISTEMA.nombre, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -27,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {children}
+        <RegistrarSW />
+      </body>
     </html>
   );
 }

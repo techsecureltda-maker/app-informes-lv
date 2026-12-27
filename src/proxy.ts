@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLICAS = ["/login"];
+/** Rutas sin sesión. /a/CODIGO es la página del QR (sin sesión muestra solo el nombre). */
+const PUBLICAS = ["/login", "/a/"];
 
 /** Refresca la sesión de Supabase en cada request y protege las rutas. */
 export async function proxy(request: NextRequest) {
@@ -42,5 +43,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|icons/|sw\\.js|manifest\\.webmanifest|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
 };

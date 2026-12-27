@@ -5,13 +5,15 @@ import { cargarCatalogos } from "@/lib/datos";
 import { numeroOrden } from "@/lib/formato";
 import { BadgeInforme, BadgeOrden } from "@/components/Badge";
 import OrdenForm from "../OrdenForm";
+import InventarioOrden from "@/components/InventarioOrden";
+import { puedeEntrar } from "@/lib/permisos";
 import { cancelarOrden } from "../../actions";
 import { iniciarInforme } from "@/app/tecnico/actions";
 import type { EstadoInforme, Orden } from "@/lib/types";
 
 export default async function OrdenDetalle({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await requireArea("ordenes");
+  const { supabase, perfil } = await requireArea("ordenes");
   const { data } = await supabase.from("ordenes_visita").select("*").eq("id", id).maybeSingle<Orden>();
   if (!data) notFound();
   const [cat, inf] = await Promise.all([
@@ -53,6 +55,7 @@ export default async function OrdenDetalle({ params }: { params: Promise<{ id: s
       ) : (
         <p className="card text-mut">Esta orden ya está {data.estado === "cancelada" ? "cancelada" : "completada"} y no se puede editar.</p>
       )}
+      {puedeEntrar(perfil, "inventario") && <InventarioOrden supabase={supabase} ordenId={data.id} abierta={editable} />}
     </>
   );
 }

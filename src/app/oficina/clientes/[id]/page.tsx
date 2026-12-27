@@ -4,7 +4,8 @@ import ActionForm from "@/components/ActionForm";
 import CamposCliente from "../CamposCliente";
 import { agregarContacto, agregarEquipo, guardarCliente } from "../../actions";
 import { TIPOS_EQUIPO } from "@/lib/constantes";
-import { fmtNum } from "@/lib/formato";
+import { fechaHora, fmtNum } from "@/lib/formato";
+import Link from "next/link";
 import type { Cliente, Contacto, Equipo } from "@/lib/types";
 
 export default async function ClienteDetalle({ params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +17,7 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
     supabase.from("contactos_cliente").select("*").eq("cliente_id", id).order("nombre"),
   ]);
   if (!c.data) notFound();
+  const { data: enFaena } = await supabase.from("activos").select("id, codigo, nombre, estado, modo_salida, estado_desde").eq("cliente_id", id).order("codigo");
   const equipos = (eq.data ?? []) as Equipo[];
   const contactos = (ct.data ?? []) as Contacto[];
 
@@ -29,6 +31,18 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
         </section>
 
         <div className="space-y-6">
+          <section className="card">
+            <h2 className="h-display text-2xl">Equipos LV en terreno</h2>
+            <ul className="mt-2 divide-y divide-line">
+              {((enFaena ?? []) as { id: string; codigo: string; nombre: string; estado: string; modo_salida: string | null; estado_desde: string }[]).map((a) => (
+                <li key={a.id} className="py-2">
+                  <Link className="font-mono font-bold text-navy underline" href={`/a/${a.codigo}`}>{a.codigo}</Link> · {a.nombre}
+                  <div className="text-sm text-mut">{a.estado === "extraviado" ? "Extraviado" : a.modo_salida === "instalado" ? "Instalado" : "Arriendo"} · desde {fechaHora(a.estado_desde)}</div>
+                </li>
+              ))}
+              {!(enFaena ?? []).length && <li className="py-2 text-mut">Ninguno.</li>}
+            </ul>
+          </section>
           <section className="card">
             <h2 className="h-display text-2xl">Equipos</h2>
             <ul className="mt-2 divide-y divide-line">

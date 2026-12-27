@@ -27,6 +27,10 @@ export const AREAS = {
   ordenes: ["superusuario", "jefe_tecnico", "administrativo", "oficina"],
   /** Llenar informes (formulario de terreno). */
   redactar: ["tecnico", "superusuario", "jefe_tecnico", "administrativo", "oficina"],
+  /** Inventario: activos con QR, productos, etiquetas y guías. */
+  inventario: ["superusuario", "jefe_tecnico", "administrativo", "oficina"],
+  /** Escanear QR (salida/retorno en sus órdenes). */
+  escanear: ["tecnico", "superusuario", "jefe_tecnico", "administrativo", "oficina"],
   /** Usuarios, permisos y firma del Gerente. */
   usuarios: ["superusuario"],
 } satisfies Record<string, Perfil[]>;
